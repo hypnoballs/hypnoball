@@ -189,7 +189,7 @@
         <span class="dropval" id="dropShow">no drop set</span>
         <button id="minus" title="[">−0.05</button><button id="plus" title="]">+0.05</button>
         <button id="hear" title="H">Hear drop</button>
-        <button id="nodrop" title="N">No drop</button>
+        <button id="nodrop" title="N: no beat drop in this song. HypnoClip times the ball's escape itself. Saves and goes to the next song.">No drop (auto) &amp; next</button>
         <span class="grow"></span>
         <button id="skipSong" class="ghost" title="Don't make videos from this song">Skip song</button>
         <button id="saveNext" class="primary" title="Enter">Save &amp; next ⏎</button>
@@ -247,7 +247,7 @@
 
       <div class="help">
         <kbd>Space</kbd> play/pause · <kbd>D</kbd> mark drop · <kbd>Enter</kbd> save &amp; next · <kbd>←</kbd><kbd>→</kbd> 5 s · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 s ·
-        <kbd>[</kbd><kbd>]</kbd> nudge drop · <kbd>H</kbd> hear drop · <kbd>N</kbd> no drop · <kbd>1</kbd>–<kbd>3</kbd> use a suggestion · <kbd>Z</kbd>/<kbd>X</kbd> prev/next song ·
+        <kbd>[</kbd><kbd>]</kbd> nudge drop · <kbd>H</kbd> hear drop · <kbd>N</kbd> no drop: HypnoClip times it, save &amp; next · <kbd>1</kbd>–<kbd>3</kbd> use a suggestion · <kbd>Z</kbd>/<kbd>X</kbd> prev/next song ·
         click or drag the wave to move · drag the pink line to move the drop
       </div>
     </div>
@@ -398,7 +398,7 @@ function dropLabel(n) {
   const e = drops[n];
   if (e && e.skip) return '<span class="tag skip">skipped</span>';
   if (!e || typeof e.drop !== "number") return '<span class="tag no">needs drop</span>';
-  return `<span class="tag yes">${e.drop < 2 ? "no drop" : mmss(e.drop)}</span>`;
+  return `<span class="tag yes">${e.drop < 2 ? "no drop · auto" : mmss(e.drop)}</span>`;
 }
 function renderTable() {
   $("count").textContent = songs.length ? `${songs.filter(s => isTagged(s.name)).length}/${songs.length} done` : "";
@@ -803,7 +803,7 @@ function updatePlan() {
   let s;
   if (d === null) s = "Play it, press D (or the pink button) when the drop hits, then Enter to save &amp; go to the next song.";
   else if (p.at === null && d >= 2) s = '<span class="warn">The drop is more than 30 s after the start you set, so HypnoClip can\'t use it: clear the start or move it closer.</span> ';
-  else if (p.at === null) s = "No drop: the ball just plays along. ";
+  else if (p.at === null) s = "No drop: HypnoClip times the ball's escape itself. " + (p.start ? "" : "The video uses the song from the beginning (set <b>Song starts at</b> in More settings to skip an intro). ");
   else if (p.start) s = `The song starts at ${mmss(p.start)}, so the ball breaks free ${p.at.toFixed(2)} s into the video. `;
   else s = `The ball breaks free at ${mmss(p.at)}. `;
   if (d !== null) s += `Video: ${p.dur} s` + (p.cut ? ` (the song is cut there${p.dur >= MAX_VIDEO ? " — 60 s is the Creator plan's max" : ""})` : "") +
@@ -812,7 +812,7 @@ function updatePlan() {
 }
 function updateDropShow() {
   const d = form && form.drop;
-  $("dropShow").textContent = form && form.skip ? "skipped" : (d === null || d === undefined) ? "no drop set" : d < 2 ? "no drop" : "drop " + mmss(d);
+  $("dropShow").textContent = form && form.skip ? "skipped" : (d === null || d === undefined) ? "no drop set" : d < 2 ? "no drop (HypnoClip auto)" : "drop " + mmss(d);
 }
 
 /* ====================== drop actions ====================== */
@@ -825,7 +825,7 @@ function setDrop(t, raw) {
 $("mark").onclick = () => setDrop(audio.currentTime || 0);
 $("minus").onclick = () => { if (hasDrop()) setDrop(Math.max(2, form.drop - 0.05), true); };
 $("plus").onclick = () => { if (hasDrop()) setDrop(form.drop + 0.05, true); };
-$("nodrop").onclick = () => setDrop(0);
+$("nodrop").onclick = () => { setDrop(0); saveAndNext(); };
 $("hear").onclick = () => { if (hasDrop()) { seek(form.drop - prefs.pre); play(); } };
 $("skipSong").onclick = () => { form.skip = !form.skip; fillFormUI(); updateDropShow(); touched(); };
 $("prevSong").onclick = () => openSong(neighbour(-1));
