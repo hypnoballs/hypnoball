@@ -202,7 +202,7 @@
         <div class="grid">
           <div class="f"><label class="h">Song name in the captions</label><input id="sName" type="text" style="width:100%"></div>
           <div class="f"><label class="h">Videos to make from this song</label>
-            <select id="sVideos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+            <select id="sVideos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
           <div class="f"><label class="h">Song starts at (blank = automatic)</label>
             <div class="row"><input id="sStart" type="number" step="0.05" min="0" placeholder="auto"> s <button id="startHere">Set to playhead</button></div></div>
           <div class="f"><label class="h">Max video length (Creator plan max 60 s)</label>
@@ -269,7 +269,7 @@ const MATERIALS = [["plat","Flat"],["plastique","Glossy plastic"],["argile","Mat
 const EFFECTS = [["eclairs","Lightning"],["ondes","Shockwaves"],["etincelles","Sparks"],["flash","Flash"],["tremblement","Shake"],["aberration","Glitch"]];
 const RINGS = [1000, 3000, 5000, 10000];
 // what the render scripts do when a setting is not in drops.json (keep in step with loopify/videos/config.json)
-const DEF = { videos:3, rings:[1000,3000,5000], themes:DARK, flow:"auto", material:"plat", glow:"leger",
+const DEF = { videos:6, rings:[1000,3000,5000], themes:DARK, flow:"auto", material:"plat", glow:"leger",
               effects:["eclairs","ondes","etincelles"], hook:"random", hook_text:"", counter:true, trail:true, impacts:false, keep_sfx:true };
 const KEY = "dropTaggerToken", PREFS = "taggerPrefs", STICKY = "taggerDefaults";
 
