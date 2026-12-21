@@ -57,7 +57,12 @@
     <li>Permissions → Repository → <b>Contents: Read and write</b>. Generate, copy it.</li>
     <li>Paste it below. Never paste it anywhere else.</li>
   </ol>
-  <div class="row"><input id="tok" type="password" placeholder="github_pat_…" style="flex:1" autocomplete="off"><button id="save" class="primary">Unlock</button></div>
+  <form id="loginForm" class="row" method="post" action="#">
+    <input type="text" name="username" value="hypnoballs-drop-tagger" autocomplete="username" readonly hidden>
+    <input id="tok" name="password" type="password" placeholder="github_pat_…" style="flex:1" autocomplete="current-password">
+    <button id="save" class="primary" type="submit">Unlock</button>
+  </form>
+  <p class="muted" style="font-size:13px">Unlock once and this browser remembers it. If your browser offers to save the password, say yes: then it fills itself in even if the browser forgets.</p>
   <p id="loginErr" class="err"></p>
 </div>
 
@@ -143,8 +148,14 @@ async function unlock() {
     $("loginErr").textContent = token ? (e.status === 401 || e.status === 404 ? "That key doesn't work for loopify-sounds." : "Error: " + e.message) : "";
   }
 }
-$("save").onclick = () => { token = $("tok").value.trim(); $("tok").value = ""; if (!token) return; localStorage.setItem(KEY, token); unlock(); };
-$("tok").addEventListener("keydown", e => { if (e.key === "Enter") $("save").click(); });
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  token = $("tok").value.trim(); if (!token) return;
+  localStorage.setItem(KEY, token);
+  // let the browser's password manager see a successful-looking login, then clear the field
+  setTimeout(() => { $("tok").value = ""; }, 500);
+  unlock();
+});
 $("forget").onclick = () => { localStorage.removeItem(KEY); token = ""; audio.pause(); location.reload(); };
 
 /* ---------- data ---------- */
