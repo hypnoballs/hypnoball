@@ -4,119 +4,293 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Drop tagger</title>
+<title>Bouncing Balls studio</title>
 <style>
-  :root { --bg:#0d0e11; --panel:#16181d; --fg:#ececec; --muted:#8b8f98; --accent:#22e6ff; --drop:#ff2bd6; --line:#262a31; --ok:#3dff9a; --warn:#ffb347; }
+  :root { --bg:#0d0e11; --panel:#15171c; --panel2:#1b1e25; --fg:#ececec; --muted:#8b8f98; --accent:#22e6ff; --drop:#ff2bd6;
+          --start:#ffd23f; --line:#262a31; --ok:#3dff9a; --warn:#ffb347; --bad:#ff6b7a; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:1.15rem; margin:0; flex:1; }
-  button, .btn { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; }
-  button:hover:not(:disabled) { border-color:var(--accent); }
-  button:disabled { opacity:.45; cursor:default; }
-  button.primary { background:var(--accent); color:#001318; border-color:var(--accent); font-weight:600; }
-  button.drop { background:var(--drop); color:#fff; border-color:var(--drop); font-weight:600; }
-  input[type=text], input[type=password], input[type=number] { background:#0a0b0d; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; }
-  .muted { color:var(--muted); }
-  .err { color:#ff6b7a; }
-  .ok { color:var(--ok); }
-  main { display:grid; grid-template-columns: 300px 1fr; min-height:calc(100vh - 57px); }
-  #list { border-right:1px solid var(--line); overflow:auto; max-height:calc(100vh - 57px); }
-  #list .tools { padding:12px; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .song { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; gap:8px; align-items:center; }
-  .song:hover { background:var(--panel); }
-  .song.sel { background:#1d2230; }
-  .song .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tag { font-size:12px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
-  .tag.yes { color:var(--ok); border-color:#1f5a3b; }
-  .tag.no { color:var(--warn); border-color:#5a4520; }
-  #editor { padding:20px 24px; }
-  canvas { width:100%; height:140px; display:block; background:#0a0b0d; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0; }
-  .big { font-size:1.6rem; font-variant-numeric:tabular-nums; min-width:110px; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  a { color:var(--accent); }
+  button, .btn, select { background:var(--panel2); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 11px; font:inherit; cursor:pointer; }
+  button:hover:not(:disabled), .btn:hover { border-color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:var(--accent); color:#001318; border-color:var(--accent); font-weight:650; }
+  button.pink { background:var(--drop); color:#fff; border-color:var(--drop); font-weight:650; }
+  button.ghost { background:transparent; }
+  button.danger:hover { border-color:var(--bad); color:var(--bad); }
+  input[type=text], input[type=password], input[type=number], input[type=search] { background:#0a0b0d; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font:inherit; }
+  input[type=number] { width:86px; }
+  input[type=range], input[type=checkbox] { accent-color:var(--accent); }
+  kbd { background:#0a0b0d; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 5px; font-size:11.5px; font-family:inherit; }
+  .muted { color:var(--muted); } .err { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; }
+  [hidden] { display:none !important; }
+
+  header { display:flex; align-items:center; gap:14px; padding:10px 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { font-size:1.05rem; margin:0; }
+  .tabs { display:flex; gap:4px; }
+  .tab { background:transparent; border:1px solid transparent; border-radius:8px; padding:6px 14px; color:var(--muted); font-weight:600; }
+  .tab.on { color:var(--fg); background:var(--panel2); border-color:var(--line); }
+  .pill { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:99px; background:var(--drop); color:#fff; font-size:11.5px; text-align:center; }
+  #saveState { font-size:12.5px; }
+
   .card { max-width:560px; margin:60px auto; padding:24px; background:var(--panel); border:1px solid var(--line); border-radius:14px; }
   .card ol { padding-left:20px; }
-  kbd { background:#0a0b0d; border:1px solid var(--line); border-radius:5px; padding:0 6px; font-size:12px; }
-  #status { min-height:1.5em; }
-  @media (max-width: 760px) { main { grid-template-columns:1fr; } #list { max-height:40vh; border-right:0; border-bottom:1px solid var(--line); } }
+
+  /* ---------- upload ---------- */
+  #upload { max-width:980px; margin:0 auto; padding:22px 18px 60px; }
+  #zone { border:2px dashed #39404d; border-radius:16px; padding:38px 20px; text-align:center; cursor:pointer; transition:.15s; background:var(--panel); }
+  #zone:hover, #zone.over { border-color:var(--accent); background:#112129; }
+  #zone b { font-size:1.15rem; }
+  #queue:empty { display:none; }
+  #queue { margin:14px 0 0; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:12px; max-height:220px; overflow:auto; }
+  .qi { display:flex; gap:10px; padding:4px 0; align-items:center; }
+  .qi .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  table { width:100%; border-collapse:collapse; margin-top:14px; }
+  th { text-align:left; color:var(--muted); font-weight:500; font-size:12.5px; padding:6px 8px; border-bottom:1px solid var(--line); }
+  td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  td.name { max-width:420px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tag { font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
+  .tag.yes { color:var(--ok); border-color:#1f5a3b; } .tag.no { color:var(--warn); border-color:#5a4520; } .tag.skip { color:var(--muted); }
+  #overlay { position:fixed; inset:0; background:rgba(13,14,17,.82); border:3px dashed var(--accent); display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:700; z-index:50; pointer-events:none; }
+
+  /* ---------- drops ---------- */
+  #drops { display:grid; grid-template-columns:270px 1fr; height:calc(100vh - 53px); }
+  #side { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  #side .tools { padding:10px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
+  #slist { overflow:auto; flex:1; }
+  .song { padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; gap:8px; align-items:center; }
+  .song:hover { background:var(--panel); } .song.sel { background:#1d2230; box-shadow:inset 3px 0 var(--accent); }
+  .song .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; flex:1; padding:5px 6px; font-size:12.5px; background:transparent; color:var(--muted); }
+  .seg button.on { background:var(--panel2); color:var(--fg); }
+
+  #main { overflow:auto; padding:16px 22px 50px; min-width:0; }
+  #title { font-size:1.25rem; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .wavebox { position:relative; margin-top:12px; }
+  #wave { width:100%; height:130px; display:block; background:#0a0b0d; border:1px solid var(--line); border-radius:10px; cursor:crosshair; touch-action:none; }
+  #zoom { width:100%; height:64px; display:block; background:#0a0b0d; border:1px solid var(--line); border-radius:8px; margin-top:6px; cursor:crosshair; touch-action:none; }
+  .transport { margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .time { font-size:1.55rem; font-variant-numeric:tabular-nums; min-width:150px; font-weight:600; }
+  .time small { font-size:.8rem; color:var(--muted); font-weight:400; }
+  .bigbar { margin-top:12px; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .bigbar .dropval { font-size:1.2rem; font-variant-numeric:tabular-nums; font-weight:650; color:var(--drop); min-width:120px; }
+  #suggest button { font-size:12.5px; padding:4px 9px; }
+  #plan { margin:10px 2px 0; }
+  details { margin-top:14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  summary { padding:11px 14px; cursor:pointer; font-weight:600; user-select:none; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px 22px; padding:4px 16px 16px; }
+  .f label.h { display:block; color:var(--muted); font-size:12.5px; margin-bottom:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { display:inline-flex; gap:6px; align-items:center; padding:3px 8px; border:1px solid var(--line); border-radius:99px; cursor:pointer; font-size:12.5px; user-select:none; color:var(--muted); background:#0f1115; }
+  .chip.on { color:var(--fg); border-color:var(--accent); background:#10232a; }
+  .sw { display:inline-flex; } .sw i { width:8px; height:12px; display:block; }
+  .sw i:first-child { border-radius:3px 0 0 3px; } .sw i:last-child { border-radius:0 3px 3px 0; }
+  .help { margin-top:16px; font-size:12.5px; color:var(--muted); line-height:2; }
+  #empty { padding:60px 20px; text-align:center; }
+  @media (max-width: 820px) { #drops { grid-template-columns:1fr; height:auto; } #side { max-height:34vh; border-right:0; border-bottom:1px solid var(--line); } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Drop tagger</h1>
-  <span id="who" class="muted"></span>
-  <button id="forget" hidden>Forget key</button>
+  <h1>Bouncing Balls</h1>
+  <nav class="tabs" id="tabs" hidden>
+    <button class="tab on" data-tab="upload">Upload songs</button>
+    <button class="tab" data-tab="drops">Beat drops<span class="pill" id="todoPill" hidden></span></button>
+  </nav>
+  <span class="grow"></span>
+  <span id="saveState" class="muted"></span>
+  <button id="forget" class="ghost" hidden>Forget key</button>
 </header>
 
+<!-- ================= login ================= -->
 <div id="login" class="card" hidden>
   <h2 style="margin-top:0">Your key</h2>
   <p class="muted">This page only works with your own GitHub key. It is saved in this browser only and is only ever sent to GitHub.</p>
   <ol class="muted">
-    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--accent)">GitHub → new fine-grained token</a> (signed in as <b>hypnoballs</b>).</li>
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new?name=Drop+tagger&amp;description=Drop+tagger+for+loopify-sounds&amp;expires_in=none&amp;contents=write" target="_blank" rel="noopener">GitHub → new fine-grained token</a> (signed in as <b>hypnoballs</b>).</li>
     <li>Repository access: <b>Only select repositories</b> → <b>loopify-sounds</b>.</li>
     <li>Permissions → Repository → <b>Contents: Read and write</b>. Generate, copy it.</li>
     <li>Paste it below. Never paste it anywhere else.</li>
   </ol>
   <form id="loginForm" class="row" method="post" action="#">
     <input type="text" name="username" value="hypnoballs-drop-tagger" autocomplete="username" readonly hidden>
-    <input id="tok" name="password" type="password" placeholder="github_pat_…" style="flex:1" autocomplete="current-password">
+    <input id="tok" name="password" type="password" placeholder="github_pat_…" class="grow" autocomplete="current-password">
     <button id="save" class="primary" type="submit">Unlock</button>
   </form>
   <p class="muted" style="font-size:13px">Unlock once and this browser remembers it. If your browser offers to save the password, say yes: then it fills itself in even if the browser forgets.</p>
   <p id="loginErr" class="err"></p>
 </div>
 
-<main id="app" hidden>
-  <section id="list">
+<!-- ================= upload tab ================= -->
+<section id="upload" hidden>
+  <div id="zone" tabindex="0">
+    <b>Drag songs here</b><br>
+    <span class="muted">or click to pick files · mp3 / m4a / wav · max 15 MB each (HypnoClip's limit) · as many as you want at once</span>
+    <input id="pick" type="file" accept=".mp3,.m4a,.wav,.aac,.ogg,audio/*" multiple hidden>
+  </div>
+  <div id="queue"></div>
+  <div class="row" style="margin-top:22px">
+    <h3 style="margin:0">Songs in the repo</h3><span id="count" class="muted"></span>
+    <span class="grow"></span>
+    <button id="reload">Refresh</button>
+    <button id="goTag" class="pink">Set beat drops →</button>
+  </div>
+  <table>
+    <thead><tr><th>Song</th><th>Size</th><th>Drop</th><th></th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <p id="noSongs" class="muted" hidden>No songs yet. Drag some in above.</p>
+</section>
+
+<!-- ================= drops tab ================= -->
+<section id="drops" hidden>
+  <aside id="side">
     <div class="tools">
-      <label class="btn">Upload songs<input id="up" type="file" accept="audio/mpeg,audio/mp3,audio/*" multiple hidden></label>
-      <button id="reload">Refresh</button>
-      <span id="count" class="muted"></span>
+      <div class="seg" id="filter">
+        <button data-f="todo" class="on">To do</button><button data-f="done">Done</button><button data-f="all">All</button>
+      </div>
+      <input id="search" type="search" placeholder="Search songs">
     </div>
-    <div id="songs"></div>
-  </section>
-  <section id="editor">
-    <p id="pick" class="muted">Pick a song on the left.</p>
+    <div id="slist"></div>
+  </aside>
+
+  <div id="main">
+    <div id="empty" class="muted">Pick a song on the left.</div>
     <div id="ed" hidden>
-      <h2 id="title" style="margin:0 0 4px"></h2>
-      <p id="len" class="muted" style="margin:0 0 14px"></p>
-      <canvas id="wave" width="1600" height="280"></canvas>
       <div class="row">
-        <button id="play" class="primary" style="min-width:90px">▶ Play</button>
-        <span class="big" id="now">0.00 s</span>
-        <button id="mark" class="drop">Mark drop here</button>
-        <span class="muted"><kbd>Space</kbd> play/pause · <kbd>D</kbd> mark · <kbd>←</kbd><kbd>→</kbd> nudge 0.1 s · click the wave to jump</span>
+        <h2 id="title" class="grow"></h2>
+        <span id="pos" class="muted"></span>
+        <button id="prevSong" title="Previous song (Z)">◀ Prev</button>
+        <button id="nextSong" title="Next song without saving (X)">Next ▶</button>
       </div>
-      <div class="row">
-        <label>Drop at <input id="drop" type="number" step="0.05" min="0" style="width:110px"> s</label>
-        <button id="minus">−0.1</button><button id="plus">+0.1</button>
-        <button id="hear">Hear the drop</button>
-        <button id="nodrop">No drop</button>
+      <div id="len" class="muted"></div>
+
+      <div class="wavebox">
+        <canvas id="wave"></canvas>
+        <canvas id="zoom" title="Zoomed in 6 s around the playhead (or the drop when paused). Click to jump, drag the pink line to fine-tune."></canvas>
       </div>
-      <div class="row">
-        <label>Song name in captions <input id="name" type="text" style="width:320px"></label>
+
+      <div class="transport">
+        <button id="back5" title="Back 5 s (←)">−5s</button>
+        <button id="play" class="primary" style="min-width:92px" title="Space">▶ Play</button>
+        <button id="fwd5" title="Forward 5 s (→)">+5s</button>
+        <span class="time" id="now">0:00.00</span>
+        <span class="grow"></span>
+        <label class="muted">Speed <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+        <label class="muted">Vol <input id="vol" type="range" min="0" max="1" step="0.05" value="0.9" style="width:90px"></label>
       </div>
+
+      <div class="bigbar">
+        <button id="mark" class="pink" title="D">◆ Mark drop here</button>
+        <span class="dropval" id="dropShow">no drop set</span>
+        <button id="minus" title="[">−0.05</button><button id="plus" title="]">+0.05</button>
+        <button id="hear" title="H">Hear drop</button>
+        <button id="nodrop" title="N">No drop</button>
+        <span class="grow"></span>
+        <button id="skipSong" class="ghost" title="Don't make videos from this song">Skip song</button>
+        <button id="saveNext" class="primary" title="Enter">Save &amp; next ⏎</button>
+      </div>
+      <div class="row" id="suggest" style="margin-top:8px"></div>
       <p id="plan" class="muted"></p>
-      <div class="row">
-        <button id="savedrop" class="primary">Save</button>
-        <span id="status"></span>
+
+      <details id="moreBox">
+        <summary>More settings for this song</summary>
+        <div class="grid">
+          <div class="f"><label class="h">Song name in the captions</label><input id="sName" type="text" style="width:100%"></div>
+          <div class="f"><label class="h">Videos to make from this song</label>
+            <select id="sVideos"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          <div class="f"><label class="h">Song starts at (blank = automatic)</label>
+            <div class="row"><input id="sStart" type="number" step="0.05" min="0" placeholder="auto"> s <button id="startHere">Set to playhead</button></div></div>
+          <div class="f"><label class="h">Max video length (Creator plan max 60 s)</label>
+            <div class="row"><input id="sLength" type="range" min="10" max="60" step="1" value="60" class="grow"><span id="sLengthV">60 s</span></div></div>
+          <div class="f"><label class="h">Ball keeps bouncing to the music after the drop</label>
+            <select id="sFlow"><option value="auto">Automatic (all if short, else 1 video)</option><option value="all">All videos</option><option value="one">One video</option><option value="none">None</option></select></div>
+          <div class="f"><label class="h">Ring counts (random between the ones on)</label><div class="chips" id="sRings"></div></div>
+          <div class="f" style="grid-column:1/-1"><label class="h">Colors (each video gets a different one of these) · <a href="#" id="themesDark">dark only</a> · <a href="#" id="themesAll">all</a></label><div class="chips" id="sThemes"></div></div>
+          <div class="f"><label class="h">Ball look</label><select id="sMaterial"></select></div>
+          <div class="f"><label class="h">Glow</label><select id="sGlow"><option value="fort">Strong</option><option value="leger">Soft</option><option value="aucun">None</option></select></div>
+          <div class="f"><label class="h">Effects</label><div class="chips" id="sEffects"></div></div>
+          <div class="f"><label class="h">Hook text at the start</label>
+            <div class="row"><select id="sHook"><option value="random">Random hook</option><option value="none">No hook</option><option value="custom">My own text</option></select>
+            <input id="sHookText" type="text" maxlength="80" placeholder="e.g. wait for the drop…" class="grow" hidden></div></div>
+          <div class="f"><label class="h">Extras</label>
+            <div class="chips">
+              <span class="chip" data-b="counter">Counter</span><span class="chip" data-b="trail">Ball trail</span>
+              <span class="chip" data-b="impacts">Hits play notes</span><span class="chip" data-b="keep_sfx">Sound effects</span>
+            </div></div>
+          <div class="f"><label class="h">Queue</label>
+            <div class="chips"><span class="chip" data-b="priority">Render this song first</span></div></div>
+          <div class="f" style="grid-column:1/-1">
+            <div class="row">
+              <label><input type="checkbox" id="sticky"> Use these settings (not the drop/start/name) for every new song</label>
+              <span class="grow"></span><button id="resetSettings" class="ghost">Reset to defaults</button>
+            </div></div>
+        </div>
+      </details>
+
+      <details id="prefsBox">
+        <summary>Player options</summary>
+        <div class="grid">
+          <div class="f"><label><input type="checkbox" id="pAutoplay"> Start playing when a song opens</label></div>
+          <div class="f"><label class="h">Start playback at</label>
+            <select id="pStartAt"><option value="0">The beginning</option><option value="10">0:10</option><option value="20">0:20</option><option value="30">0:30</option><option value="sug">5 s before the suggested drop</option></select></div>
+          <div class="f"><label><input type="checkbox" id="pAutoNext"> Save &amp; next opens the next song</label></div>
+          <div class="f"><label><input type="checkbox" id="pSnap"> Snap the mark to the nearest hit (±0.15 s)</label></div>
+          <div class="f"><label class="h">My reaction delay (subtracted from marks)</label><div class="row"><input id="pLag" type="number" step="0.01" min="0" max="0.5" value="0"> s</div></div>
+          <div class="f"><label class="h">"Hear drop" starts this many seconds before</label><div class="row"><input id="pPre" type="number" step="0.5" min="1" max="15" value="4"> s</div></div>
+        </div>
+      </details>
+
+      <div class="help">
+        <kbd>Space</kbd> play/pause · <kbd>D</kbd> mark drop · <kbd>Enter</kbd> save &amp; next · <kbd>←</kbd><kbd>→</kbd> 5 s · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 s ·
+        <kbd>[</kbd><kbd>]</kbd> nudge drop · <kbd>H</kbd> hear drop · <kbd>N</kbd> no drop · <kbd>1</kbd>–<kbd>3</kbd> use a suggestion · <kbd>Z</kbd>/<kbd>X</kbd> prev/next song ·
+        click or drag the wave to move · drag the pink line to move the drop
       </div>
     </div>
-  </section>
-</main>
+  </div>
+</section>
+
+<div id="overlay" hidden>Drop songs to upload</div>
 
 <script>
 "use strict";
+/* ====================== constants ====================== */
 const OWNER = "hypnoballs", REPO = "loopify-sounds", API = "https://api.github.com";
-const MAX_VIDEO = 60;                       // HypnoClip Creator plan
-const KEY = "dropTaggerToken";
+const MAX_VIDEO = 60, MAX_MB = 15, ENV_RATE = 200;               // envelope samples per second
+const AUDIO_RE = /\.(mp3|m4a|wav|aac|ogg)$/i;
+const THEMES = [["neon","Neon",["#000000","#ff2bd6","#22e6ff","#3dff9a"]],["pastel","Pastel",["#fff4ec","#f6a6c1","#a8d8ea","#b9a7e0"]],["sunset","Sunset",["#1a0630","#7a1e4f","#ff5e7e","#ffb347"]],["ocean","Ocean",["#02101e","#00415f","#19d3c5","#7aa8ff"]],["synthwave","Synthwave",["#14052a","#3c0a46","#ff2fd1","#28e8ff"]],["candy","Candy",["#ffe4f0","#ff7eb6","#7cc8ff","#7debc0"]],["forest","Forest",["#05160c","#1e4d2b","#7ccf5a","#e6d46a"]],["lava","Lava",["#0a0202","#4a0d05","#ff4a12","#ffc531"]],["luxe","Luxe",["#080808","#2b2414","#c99a3c","#ffe7a3"]],["glace","Ice",["#f0f8ff","#cde4f5","#5cc6f0","#3a6fd8"]],["mono","Mono",["#000000","#3a3a3a","#9a9a9a","#ffffff"]],["minimal","Minimal",["#f4f1ea","#1e1e22","#6b6b70","#c9c4b8"]],["vintage","Vintage",["#f3e9d6","#c8553d","#2d7d79","#e2a33b"]],["aurore","Aurora",["#020814","#06302f","#3dffa8","#9b6bff"]],["cosmos","Cosmos",["#04020e","#1c0a3a","#7b5cff","#ff5ec8"]],["toxique","Toxic",["#000000","#0a1a04","#7dff1f","#e8ff3a"]],["rubis","Ruby",["#060002","#2a0208","#e0103a","#ff6b8a"]],["amethyste","Amethyst",["#06020c","#1e0a30","#9a4dff","#d9b8ff"]],["arctique","Arctic",["#00040a","#04182c","#4fd8ff","#e6f8ff"]],["rosegold","Rose Gold",["#080506","#2a1418","#e8a090","#ffd9c2"]],["cyber","Cyber",["#000000","#ff1f8e","#f6ff2a","#1ff0ff"]],["holo","Holographic",["#04040a","#a8c8ff","#ffb8f0","#b8ffe0"]],["minuit","Midnight",["#01030c","#0a1840","#3d6bff","#ffc94a"]]];
+const LIGHT = ["pastel","candy","glace","minimal","vintage"];
+const DARK = THEMES.map(t => t[0]).filter(k => !LIGHT.includes(k));
+const MATERIALS = [["plat","Flat"],["plastique","Glossy plastic"],["argile","Matte clay"],["verre","Glass"],["gelee","Jelly"],["bulle","Soap bubble"],["perle","Pearl"],["chrome","Chrome"],["or","Gold"]];
+const EFFECTS = [["eclairs","Lightning"],["ondes","Shockwaves"],["etincelles","Sparks"],["flash","Flash"],["tremblement","Shake"],["aberration","Glitch"]];
+const RINGS = [1000, 3000, 5000, 10000];
+// what the render scripts do when a setting is not in drops.json (keep in step with loopify/videos/config.json)
+const DEF = { videos:3, rings:[1000,3000,5000], themes:DARK, flow:"auto", material:"plat", glow:"leger",
+              effects:["eclairs","ondes","etincelles"], hook:"random", hook_text:"", counter:true, trail:true, impacts:false, keep_sfx:true };
+const KEY = "dropTaggerToken", PREFS = "taggerPrefs", STICKY = "taggerDefaults";
+
+/* ====================== state ====================== */
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem(KEY) || "";
-let songs = [], drops = {}, dropsSha = null, cur = null, audio = new Audio(), peaks = null, duration = 0, raf = 0;
+let songs = [], drops = {}, dropsSha = null;
+let cur = null, filter = "todo", listView = [];
+const audio = new Audio(); audio.preload = "auto";
+let env = null, duration = 0, sugg = [];
+let form = null;                                    // the open song's settings being edited
+let dirty = false, raf = 0, loaded = false;
+const cache = new Map();                            // song name -> promise of {buf, url} (last few songs)
+const prefs = Object.assign({ autoplay:true, startAt:"0", autoNext:true, snap:true, lag:0, pre:4, speed:1, vol:0.9, tab:"upload" },
+                            JSON.parse(localStorage.getItem(PREFS) || "{}"));
+const savePrefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));
 
+/* ====================== helpers ====================== */
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
 async function gh(path, opts = {}) {
-  const res = await fetch(API + path, { ...opts, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+  const res = await fetch(API + path, { ...opts, cache: "no-store", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) } });
   if (!res.ok) {
     let msg = res.status + "";
@@ -128,23 +302,32 @@ async function gh(path, opts = {}) {
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
 const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ""))));
 function bufToB64(buf) {
-  let s = "", bytes = new Uint8Array(buf);
+  let s = ""; const bytes = new Uint8Array(buf);
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-const fmt = t => (Math.round(t * 100) / 100).toFixed(2) + " s";
+const r2 = t => Math.round(t * 100) / 100;
+function mmss(t, cs = true) {
+  if (!isFinite(t)) t = 0; t = Math.max(0, t);
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ":" + (cs ? s.toFixed(2).padStart(5, "0") : String(Math.floor(s)).padStart(2, "0"));
+}
 const defaultName = f => f.replace(/\.[^.]+$/, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+const isTagged = n => { const e = drops[n]; return !!e && (typeof e.drop === "number" || !!e.skip); };
+const sameSet = (a, b) => a.length === b.length && [...a].map(String).sort().join() === [...b].map(String).sort().join();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+function status(msg, cls = "muted") { $("saveState").textContent = msg; $("saveState").className = cls; }
 
-/* ---------- login ---------- */
+/* ====================== login ====================== */
 async function unlock() {
   try {
     const r = await (await gh(`/repos/${OWNER}/${REPO}`)).json();
     if (!r.permissions || !r.permissions.push) throw new Error("this key can read but not save. Give it Contents: Read and write.");
-    $("login").hidden = true; $("app").hidden = false; $("forget").hidden = false;
-    $("who").textContent = `${OWNER}/${REPO}`;
+    $("login").hidden = true; $("tabs").hidden = false; $("forget").hidden = false;
     await loadAll();
+    showTab(prefs.tab === "drops" && songs.length ? "drops" : "upload");
   } catch (e) {
-    $("app").hidden = true; $("login").hidden = false;
+    $("tabs").hidden = true; $("upload").hidden = true; $("drops").hidden = true; $("login").hidden = false;
     $("loginErr").textContent = token ? (e.status === 401 || e.status === 404 ? "That key doesn't work for loopify-sounds." : "Error: " + e.message) : "";
   }
 }
@@ -152,159 +335,572 @@ $("loginForm").addEventListener("submit", e => {
   e.preventDefault();
   token = $("tok").value.trim(); if (!token) return;
   localStorage.setItem(KEY, token);
-  // let the browser's password manager see a successful-looking login, then clear the field
   setTimeout(() => { $("tok").value = ""; }, 500);
   unlock();
 });
-$("forget").onclick = () => { localStorage.removeItem(KEY); token = ""; audio.pause(); location.reload(); };
+$("forget").onclick = () => { if (!confirm("Forget the key in this browser?")) return; localStorage.removeItem(KEY); token = ""; audio.pause(); location.reload(); };
 
-/* ---------- data ---------- */
+/* ====================== data ====================== */
 async function loadDrops() {
   try {
     const j = await (await gh(`/repos/${OWNER}/${REPO}/contents/drops.json`)).json();
-    dropsSha = j.sha; drops = JSON.parse(unb64(j.content) || "{}");
+    dropsSha = j.sha; drops = JSON.parse(unb64(j.content) || "{}") || {};
   } catch (e) { if (e.status === 404) { drops = {}; dropsSha = null; } else throw e; }
 }
 async function loadAll() {
-  $("count").textContent = "Loading…";
+  status("Loading…");
   let list = [];
   try { list = await (await gh(`/repos/${OWNER}/${REPO}/contents/sounds`)).json(); } catch (e) { if (e.status !== 404) throw e; }
-  songs = list.filter(f => f.type === "file" && /\.(mp3|m4a|wav|aac|ogg)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  songs = list.filter(f => f.type === "file" && AUDIO_RE.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
   await loadDrops();
-  drawList();
+  status("");
+  renderTable(); renderList(); updatePill();
 }
-function drawList() {
-  const tagged = s => drops[s.name] && typeof drops[s.name].drop === "number";
-  const ordered = [...songs.filter(s => !tagged(s)), ...songs.filter(tagged)];
-  $("count").textContent = `${songs.filter(tagged).length}/${songs.length} tagged`;
-  $("songs").innerHTML = "";
-  if (!songs.length) { $("songs").innerHTML = '<p class="muted" style="padding:14px">No songs yet. Use “Upload songs”.</p>'; return; }
-  for (const s of ordered) {
-    const d = document.createElement("div");
-    d.className = "song" + (cur && cur.name === s.name ? " sel" : "");
-    const n = document.createElement("span"); n.className = "n"; n.textContent = s.name;
-    const t = document.createElement("span");
-    t.className = "tag " + (tagged(s) ? "yes" : "no");
-    t.textContent = tagged(s) ? (drops[s.name].drop < 2 ? "no drop" : fmt(drops[s.name].drop)) : "untagged";
-    d.append(n, t); d.onclick = () => openSong(s);
-    $("songs").append(d);
-  }
+function updatePill() {
+  const n = songs.filter(s => !isTagged(s.name)).length;
+  $("todoPill").hidden = !n; $("todoPill").textContent = n;
 }
 
-/* ---------- player ---------- */
-async function openSong(s) {
-  cur = s; drawList(); audio.pause(); setPlay(false);
-  $("pick").hidden = true; $("ed").hidden = false; $("title").textContent = s.name; $("len").textContent = "Loading audio…";
-  $("status").textContent = ""; peaks = null; drawWave();
-  const entry = drops[s.name] || {};
-  $("drop").value = typeof entry.drop === "number" ? entry.drop : "";
-  $("name").value = entry.name || defaultName(s.name);
-  const buf = await (await gh(`/repos/${OWNER}/${REPO}/contents/${enc(s.path)}`, { headers: { Accept: "application/vnd.github.raw" } })).arrayBuffer();
-  if (cur !== s) return;
-  const url = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
-  if (audio.src) URL.revokeObjectURL(audio.src);
-  audio.src = url;
-  try {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const decoded = await ac.decodeAudioData(buf.slice(0));
-    duration = decoded.duration; peaks = makePeaks(decoded, 800); ac.close();
-  } catch (_) { await new Promise(r => audio.addEventListener("loadedmetadata", r, { once: true })); duration = audio.duration; }
-  $("len").textContent = `Length ${fmt(duration)} · ${(s.size / 1048576).toFixed(1)} MB`;
-  updatePlan(); drawWave();
-}
-function makePeaks(b, n) {
-  const ch = b.getChannelData(0), step = Math.floor(ch.length / n), out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let m = 0; for (let j = i * step, e = j + step; j < e; j += 16) { const v = Math.abs(ch[j]); if (v > m) m = v; } out[i] = m; }
-  const mx = Math.max(...out) || 1; return out.map(v => v / mx);
-}
-function drawWave() {
-  const c = $("wave"), g = c.getContext("2d"), W = c.width, H = c.height;
-  g.clearRect(0, 0, W, H);
-  if (!peaks) { g.fillStyle = "#8b8f98"; g.font = "28px sans-serif"; g.fillText(cur ? "Loading…" : "", 20, H / 2); return; }
-  const bw = W / peaks.length, p = duration ? audio.currentTime / duration : 0;
-  peaks.forEach((v, i) => { g.fillStyle = i / peaks.length < p ? "#22e6ff" : "#3a4150"; const h = Math.max(2, v * (H - 20)); g.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h); });
-  const d = parseFloat($("drop").value);
-  if (!isNaN(d) && d >= 2 && duration) { const x = d / duration * W; g.fillStyle = "#ff2bd6"; g.fillRect(x - 2, 0, 4, H); g.font = "bold 24px sans-serif"; g.fillText("DROP", Math.min(x + 8, W - 80), 30); }
-  if (duration) { g.fillStyle = "#fff"; g.fillRect(p * W - 1, 0, 2, H); }
-}
-function tick() { $("now").textContent = fmt(audio.currentTime); drawWave(); if (!audio.paused) raf = requestAnimationFrame(tick); }
-function setPlay(on) { $("play").textContent = on ? "❚❚ Pause" : "▶ Play"; }
-$("play").onclick = () => { if (!audio.src) return; if (audio.paused) { audio.play(); setPlay(true); tick(); } else { audio.pause(); setPlay(false); } };
-audio.addEventListener("ended", () => setPlay(false));
-$("wave").onclick = e => { if (!duration) return; const r = e.target.getBoundingClientRect(); audio.currentTime = (e.clientX - r.left) / r.width * duration; tick(); };
-function setDrop(t) { $("drop").value = Math.max(0, Math.round(t * 100) / 100); updatePlan(); drawWave(); $("status").textContent = "Not saved yet"; $("status").className = "muted"; }
-$("mark").onclick = () => setDrop(audio.currentTime);
-$("minus").onclick = () => setDrop((parseFloat($("drop").value) || 0) - 0.1);
-$("plus").onclick = () => setDrop((parseFloat($("drop").value) || 0) + 0.1);
-$("nodrop").onclick = () => setDrop(0);
-$("drop").oninput = () => { updatePlan(); drawWave(); };
-$("hear").onclick = () => { const d = parseFloat($("drop").value); if (isNaN(d)) return; audio.currentTime = Math.max(0, d - 4); audio.play(); setPlay(true); tick(); };
-document.addEventListener("keydown", e => {
-  if ($("ed").hidden || e.target.tagName === "INPUT") return;
-  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
-  else if (e.key === "d" || e.key === "D") $("mark").click();
-  else if (e.key === "ArrowLeft") $("minus").click();
-  else if (e.key === "ArrowRight") $("plus").click();
-});
-function updatePlan() {
-  const d = parseFloat($("drop").value);
-  if (!duration) { $("plan").textContent = ""; return; }
-  let start = 0, at = null;
-  if (!isNaN(d) && d >= 2) { if (d <= 30) at = d; else { start = d - 28; at = 28; } }
-  const len = Math.min(Math.round(duration - start), MAX_VIDEO);
-  $("plan").textContent = isNaN(d) ? "Mark the drop (or press “No drop”) so this song gets rendered."
-    : (at === null ? "No drop: the ball just plays. " : start ? `The song starts at ${fmt(start)} so the drop lands at 0:28. ` : `The ball escapes at ${fmt(at)}. `)
-      + `Video length: ${len} s` + (duration - start > MAX_VIDEO ? ` (cut at ${MAX_VIDEO} s, the Creator plan's limit).` : ".");
+/* save queue: every save re-reads drops.json and changes only that one song, so nothing gets lost */
+let saveChain = Promise.resolve(), pending = 0;
+function queueSave(name, entryOrNull, msg) {
+  pending++; status(`Saving… (${pending})`);
+  saveChain = saveChain.then(async () => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await loadDrops();
+      if (entryOrNull === null) delete drops[name]; else drops[name] = entryOrNull;
+      const body = { message: msg, content: b64(JSON.stringify(drops, null, 2) + "\n") };
+      if (dropsSha) body.sha = dropsSha;
+      try {
+        const j = await (await gh(`/repos/${OWNER}/${REPO}/contents/drops.json`, { method: "PUT", body: JSON.stringify(body) })).json();
+        dropsSha = j.content.sha; return;
+      } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; await new Promise(r => setTimeout(r, 400 * (attempt + 1))); }
+    }
+    throw new Error("drops.json kept changing");
+  }).then(() => { pending--; status(pending ? `Saving… (${pending})` : "All saved ✓", pending ? "muted" : "ok"); renderTable(); renderList(); updatePill(); },
+          e => { pending--; status("Save failed: " + e.message + " — open the song and save again", "err"); renderList(); });
+  return saveChain;
 }
 
-/* ---------- save ---------- */
-async function saveDrops(msg, mutate) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await loadDrops();
-    mutate(drops);
-    const body = { message: msg, content: b64(JSON.stringify(drops, null, 2) + "\n") };
-    if (dropsSha) body.sha = dropsSha;
+/* ====================== tabs ====================== */
+function showTab(t) {
+  prefs.tab = t; savePrefs();
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  $("upload").hidden = t !== "upload"; $("drops").hidden = t !== "drops";
+  if (t === "drops") { renderList(); resizeCanvases(); if (!cur) openFirst(); }
+  else pause();
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("goTag").onclick = () => showTab("drops");
+
+/* ====================== upload tab ====================== */
+function dropLabel(n) {
+  const e = drops[n];
+  if (e && e.skip) return '<span class="tag skip">skipped</span>';
+  if (!e || typeof e.drop !== "number") return '<span class="tag no">needs drop</span>';
+  return `<span class="tag yes">${e.drop < 2 ? "no drop" : mmss(e.drop)}</span>`;
+}
+function renderTable() {
+  $("count").textContent = songs.length ? `${songs.filter(s => isTagged(s.name)).length}/${songs.length} done` : "";
+  $("noSongs").hidden = !!songs.length;
+  $("tbody").innerHTML = songs.map((s, i) => `<tr>
+    <td class="name" title="${esc(s.name)}">${esc(s.name)}</td>
+    <td class="muted">${(s.size / 1048576).toFixed(1)} MB</td>
+    <td>${dropLabel(s.name)}</td>
+    <td style="text-align:right;white-space:nowrap"><button data-tagi="${i}">Set drop</button> <button class="danger" data-deli="${i}">Delete</button></td></tr>`).join("");
+}
+$("tbody").onclick = async e => {
+  const t = e.target;
+  if (t.dataset.tagi) { const s = songs[+t.dataset.tagi]; filter = "all"; setFilterUI(); showTab("drops"); openSong(s); }
+  if (t.dataset.deli) {
+    const s = songs[+t.dataset.deli];
+    if (!confirm(`Delete "${s.name}" from the repo? Videos already made from it stay.`)) return;
+    t.disabled = true;
     try {
-      const j = await (await gh(`/repos/${OWNER}/${REPO}/contents/drops.json`, { method: "PUT", body: JSON.stringify(body) })).json();
-      dropsSha = j.content.sha; return;
-    } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+      await gh(`/repos/${OWNER}/${REPO}/contents/${enc(s.path)}`, { method: "DELETE", body: JSON.stringify({ message: `Remove song ${s.name}`, sha: s.sha }) });
+      if (drops[s.name]) await queueSave(s.name, null, `Remove drop for ${s.name}`);
+      if (cur && cur.name === s.name) { cur = null; dirty = false; $("ed").hidden = true; $("empty").hidden = false; pause(); }
+      cache.delete(s.name);
+      await loadAll();
+    } catch (err) { alert("Delete failed: " + err.message); t.disabled = false; }
   }
-  throw new Error("drops.json kept changing, try again");
-}
-$("savedrop").onclick = async () => {
-  if (!cur) return;
-  const d = parseFloat($("drop").value);
-  if (isNaN(d)) { $("status").textContent = "Mark the drop first (or press No drop)."; $("status").className = "err"; return; }
-  const name = $("name").value.trim(), s = cur;
-  $("savedrop").disabled = true; $("status").textContent = "Saving…"; $("status").className = "muted";
-  try {
-    await saveDrops(`Drop for ${s.name}: ${d.toFixed(2)} s`, all => {
-      const e = { drop: Math.round(d * 100) / 100 };
-      if (name && name !== defaultName(s.name)) e.name = name;
-      all[s.name] = e;
-    });
-    $("status").textContent = "Saved ✓"; $("status").className = "ok"; drawList();
-  } catch (e) { $("status").textContent = "Couldn't save: " + e.message; $("status").className = "err"; }
-  $("savedrop").disabled = false;
-};
-
-/* ---------- upload ---------- */
-$("up").onchange = async e => {
-  const files = [...e.target.files]; e.target.value = "";
-  for (const f of files) {
-    if (f.size > 15 * 1048576) { alert(`${f.name} is over 15 MB (HypnoClip's limit). Skipped.`); continue; }
-    const name = f.name.replace(/[\\/]/g, "_");
-    $("count").textContent = `Uploading ${name}…`;
-    try {
-      const body = { message: `Add song ${name}`, content: bufToB64(await f.arrayBuffer()) };
-      const existing = songs.find(s => s.name === name);
-      if (existing) { if (!confirm(`${name} already exists. Replace it?`)) continue; body.sha = existing.sha; }
-      await gh(`/repos/${OWNER}/${REPO}/contents/sounds/${enc(name)}`, { method: "PUT", body: JSON.stringify(body) });
-    } catch (err) { alert(`Upload of ${name} failed: ${err.message}`); }
-  }
-  await loadAll();
 };
 $("reload").onclick = () => loadAll();
+$("zone").onclick = () => $("pick").click();
+$("zone").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pick").click(); } };
+$("pick").onchange = e => { const f = [...e.target.files]; e.target.value = ""; uploadFiles(f); };
+
+// drag & drop anywhere on the page
+let dragDepth = 0;
+const hasFiles = e => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
+addEventListener("dragenter", e => { if (!hasFiles(e) || $("tabs").hidden) return; e.preventDefault(); dragDepth++; $("overlay").hidden = false; $("zone").classList.add("over"); });
+addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("dragleave", e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $("overlay").hidden = true; $("zone").classList.remove("over"); } });
+addEventListener("drop", e => {
+  if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $("overlay").hidden = true; $("zone").classList.remove("over");
+  if ($("tabs").hidden) return;
+  showTab("upload"); uploadFiles([...e.dataTransfer.files]);
+});
+
+let upChain = Promise.resolve();
+function uploadFiles(files) {
+  files = files.filter(f => AUDIO_RE.test(f.name));
+  if (!files.length) { alert("Those aren't audio files (mp3, m4a, wav, aac, ogg)."); return; }
+  for (const f of files) {
+    const name = f.name.replace(/[\\/]/g, "_").replace(/^\.+/, "");
+    const row = document.createElement("div"); row.className = "qi";
+    row.innerHTML = `<span class="n"></span><span class="st muted">waiting</span>`;
+    row.querySelector(".n").textContent = name; $("queue").prepend(row);
+    const st = row.querySelector(".st");
+    if (f.size > MAX_MB * 1048576) { st.textContent = `too big (${(f.size / 1048576).toFixed(1)} MB, max ${MAX_MB})`; st.className = "st err"; continue; }
+    upChain = upChain.then(async () => {
+      const existing = songs.find(s => s.name === name);
+      if (existing && !confirm(`"${name}" is already in the repo. Replace it?`)) { st.textContent = "kept the old one"; return; }
+      st.textContent = "uploading…"; st.className = "st";
+      try {
+        const body = { message: `Add song ${name}`, content: bufToB64(await f.arrayBuffer()) };
+        if (existing) body.sha = existing.sha;
+        const j = await (await gh(`/repos/${OWNER}/${REPO}/contents/sounds/${enc(name)}`, { method: "PUT", body: JSON.stringify(body) })).json();
+        const entry = { name, path: j.content.path, sha: j.content.sha, size: f.size, type: "file" };
+        songs = songs.filter(s => s.name !== name).concat(entry).sort((a, b) => a.name.localeCompare(b.name));
+        cache.delete(name);
+        st.textContent = "uploaded ✓"; st.className = "st ok";
+        renderTable(); renderList(); updatePill();
+      } catch (err) { st.textContent = "failed: " + err.message; st.className = "st err"; }
+    });
+  }
+}
+
+/* ====================== drops tab: song list ====================== */
+function setFilterUI() { document.querySelectorAll("#filter button").forEach(b => b.classList.toggle("on", b.dataset.f === filter)); }
+document.querySelectorAll("#filter button").forEach(b => b.onclick = () => { filter = b.dataset.f; setFilterUI(); renderList(); });
+$("search").oninput = () => renderList();
+function computeView() {
+  const q = $("search").value.trim().toLowerCase();
+  return songs.filter(s => (filter === "all" || (filter === "todo" ? !isTagged(s.name) : isTagged(s.name)))
+                       && (!q || s.name.toLowerCase().includes(q)));
+}
+function renderList() {
+  listView = computeView();
+  // keep the open song in the list even when it no longer matches the filter (it was just saved)
+  if (cur && !listView.some(s => s.name === cur.name) && songs.some(s => s.name === cur.name)) {
+    const order = songs.map(s => s.name);
+    listView = [...listView, cur].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  }
+  const box = $("slist"); box.innerHTML = "";
+  if (!listView.length) box.innerHTML = `<p class="muted" style="padding:14px">${songs.length ? (filter === "todo" ? "Every song is done 🎉" : "Nothing here.") : "No songs yet — upload some first."}</p>`;
+  listView.forEach(s => {
+    const d = document.createElement("div");
+    d.className = "song" + (cur && cur.name === s.name ? " sel" : "");
+    d.innerHTML = `<span class="n"></span>${dropLabel(s.name)}`;
+    d.querySelector(".n").textContent = s.name; d.title = s.name;
+    d.onclick = () => openSong(s);
+    box.append(d);
+  });
+  const i = cur ? listView.findIndex(s => s.name === cur.name) : -1;
+  $("pos").textContent = i >= 0 ? `${i + 1} / ${listView.length}` : "";
+  const sel = box.querySelector(".sel"); if (sel) sel.scrollIntoView({ block: "nearest" });
+}
+function openFirst() { const v = computeView(); if (v.length) openSong(v[0]); }
+function neighbour(dir) {
+  const v = listView;
+  const i = cur ? v.findIndex(s => s.name === cur.name) : -1;
+  return v[i + dir] || null;
+}
+
+/* ====================== drops tab: audio ====================== */
+function fetchSong(s) {
+  if (cache.has(s.name)) return cache.get(s.name);
+  const p = (async () => {
+    const buf = await (await gh(`/repos/${OWNER}/${REPO}/contents/${enc(s.path)}`, { headers: { Accept: "application/vnd.github.raw" } })).arrayBuffer();
+    const type = /\.wav$/i.test(s.name) ? "audio/wav" : /\.(m4a|aac)$/i.test(s.name) ? "audio/mp4" : /\.ogg$/i.test(s.name) ? "audio/ogg" : "audio/mpeg";
+    return { buf, url: URL.createObjectURL(new Blob([buf], { type })) };
+  })();
+  cache.set(s.name, p);
+  p.catch(() => cache.delete(s.name));
+  while (cache.size > 4) {
+    const [k, v] = cache.entries().next().value; cache.delete(k);
+    v.then(x => { if (audio.src !== x.url) URL.revokeObjectURL(x.url); }).catch(() => {});
+  }
+  return p;
+}
+let actx = null;
+async function analyse(buf) {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  const b = await actx.decodeAudioData(buf.slice(0));
+  const sr = b.sampleRate, chs = [...Array(Math.min(2, b.numberOfChannels)).keys()].map(c => b.getChannelData(c));
+  const per = sr / ENV_RATE, n = Math.floor(b.length / per);        // exact: sample i covers [i/200 s, (i+1)/200 s)
+  const e = new Float32Array(n), rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let mx = 0, sq = 0, cnt = 0;
+    for (let j = Math.floor(i * per), end = Math.min(b.length, Math.floor((i + 1) * per)); j < end; j += 3) {
+      let v = 0; for (const ch of chs) v += ch[j]; v /= chs.length;
+      const a = Math.abs(v); if (a > mx) mx = a; sq += v * v; cnt++;
+    }
+    e[i] = mx; rms[i] = Math.sqrt(sq / Math.max(1, cnt));
+  }
+  let top = 0; for (let i = 0; i < n; i++) if (e[i] > top) top = e[i];
+  top = top || 1; for (let i = 0; i < n; i++) e[i] /= top;
+  return { env: e, rms, duration: b.duration };
+}
+function snapTo(t, win) {
+  // nearest strong hit (biggest rise in the envelope) within ±win seconds
+  if (!env) return t;
+  const c = Math.round(t * ENV_RATE), w = Math.round(win * ENV_RATE);
+  let best = c, bv = -1;
+  for (let i = Math.max(4, c - w); i <= Math.min(env.length - 1, c + w); i++) {
+    const rise = env[i] - Math.min(env[i - 2], env[i - 4]);
+    if (rise > bv) { bv = rise; best = i; }
+  }
+  return bv > 0.08 ? best / ENV_RATE : t;
+}
+function findSuggestions(rms) {
+  // energy jump: how loud the next 2 s are vs the previous 2 s, weighted by how loud the next part is
+  const n = rms.length, W = 2 * ENV_RATE, out = [];
+  if (n < W * 4) return [];
+  const pre = new Float64Array(n + 1); for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + rms[i];
+  const mean = (a, b) => { a = Math.max(a, 0); b = Math.min(b, n); return (pre[b] - pre[a]) / Math.max(1, b - a); };
+  const overall = mean(0, n) || 1e-6, scores = [];
+  for (let i = 3 * ENV_RATE; i < n - 3 * ENV_RATE; i += 5) {
+    const before = mean(i - W, i), after = mean(i, i + W);
+    scores.push([i, (after / (before + overall * 0.15)) * (after / overall)]);
+  }
+  scores.sort((a, b) => b[1] - a[1]);
+  for (const [i, sc] of scores) {
+    if (out.length >= 3) break;
+    if (out.some(o => Math.abs(o.i - i) < 6 * ENV_RATE)) continue;
+    out.push({ i, sc });
+  }
+  return out.map(o => ({ t: r2(snapTo(o.i / ENV_RATE, 0.25)) }));
+}
+
+async function openSong(s, opts = {}) {
+  if (!s) return;
+  if (dirty && cur && cur.name !== s.name && !opts.force && !confirm(`You changed "${cur.name}" without saving. Leave it?`)) return;
+  cur = s; dirty = false; pause();
+  $("empty").hidden = true; $("ed").hidden = false; $("title").textContent = s.name; $("title").title = s.name; $("len").textContent = "Loading audio…";
+  env = null; sugg = []; duration = 0; loaded = false; $("suggest").innerHTML = ""; audio.removeAttribute("src");
+  loadForm(s.name); renderList(); resizeCanvases();
+  let got;
+  try { got = await fetchSong(s); } catch (e) { if (cur === s) $("len").textContent = "Couldn't load this song: " + e.message; return; }
+  if (cur !== s) return;
+  audio.src = got.url; audio.playbackRate = prefs.speed; audio.volume = prefs.vol;
+  try {
+    const a = await analyse(got.buf);
+    if (cur !== s) return;
+    env = a.env; duration = a.duration; sugg = findSuggestions(a.rms);
+  } catch (_) {
+    await new Promise(r => { if (audio.readyState >= 1) r(); else { audio.addEventListener("loadedmetadata", r, { once: true }); audio.addEventListener("error", r, { once: true }); } });
+    if (cur !== s) return;
+    duration = audio.duration || 0;
+  }
+  loaded = true;
+  if (!duration) { $("len").textContent = "This file couldn't be read as audio. Delete it on the Upload tab and upload it again (mp3 works best)."; drawAll(); return; }
+  $("len").textContent = `${mmss(duration, false)} long · ${(s.size / 1048576).toFixed(1)} MB` + (env ? "" : " · no waveform (this browser couldn't decode it, but it still plays)");
+  renderSuggestions(); updatePlan(); drawAll();
+  let at = prefs.startAt === "sug" ? (sugg[0] ? sugg[0].t - 5 : 0) : (+prefs.startAt || 0);
+  if (typeof form.drop === "number" && form.drop >= 2) at = form.drop - prefs.pre;     // already tagged: start just before its drop
+  seek(Math.min(Math.max(0, at), Math.max(0, duration - 5)));
+  if (prefs.autoplay) play();
+  const nx = neighbour(1); if (nx) fetchSong(nx).catch(() => {});                       // preload the next song
+}
+function renderSuggestions() {
+  const box = $("suggest"); box.innerHTML = "";
+  if (!sugg.length) return;
+  const lab = document.createElement("span"); lab.className = "muted"; lab.textContent = "Suggested drops:"; box.append(lab);
+  sugg.forEach((g, k) => {
+    const b = document.createElement("button");
+    b.textContent = `${k + 1})  ${mmss(g.t)}` + (k === 0 ? "  ★" : "");
+    b.title = `Set the drop here and play into it (key ${k + 1})`;
+    b.onclick = () => useSuggestion(k);
+    box.append(b);
+  });
+}
+function useSuggestion(k) { const g = sugg[k]; if (!g) return; setDrop(g.t, true); seek(g.t - prefs.pre); play(); }
+
+/* ====================== drops tab: player ====================== */
+function play() { if (!audio.src) return; audio.play().then(() => { setPlay(true); loop(); }).catch(() => setPlay(false)); }
+function pause() { audio.pause(); setPlay(false); if (form) drawAll(); }
+function setPlay(on) { $("play").textContent = on ? "❚❚ Pause" : "▶ Play"; }
+function seek(t) { if (!duration) return; audio.currentTime = Math.max(0, Math.min(duration - 0.01, t)); drawAll(); }
+function loop() { cancelAnimationFrame(raf); const f = () => { drawAll(); if (!audio.paused) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
+audio.addEventListener("ended", () => { setPlay(false); drawAll(); });
+$("play").onclick = () => audio.paused ? play() : pause();
+$("back5").onclick = () => seek(audio.currentTime - 5);
+$("fwd5").onclick = () => seek(audio.currentTime + 5);
+$("speed").value = String(prefs.speed); $("vol").value = prefs.vol;
+$("speed").onchange = () => { prefs.speed = +$("speed").value; audio.playbackRate = prefs.speed; savePrefs(); };
+$("vol").oninput = () => { prefs.vol = +$("vol").value; audio.volume = prefs.vol; savePrefs(); };
+
+/* ====================== drawing ====================== */
+const waveBase = { key: "", gray: null, lit: null };
+function resizeCanvases() {
+  if ($("drops").hidden || $("ed").hidden) return;
+  for (const c of [$("wave"), $("zoom")]) { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.max(10, Math.round(r.width * d)); c.height = Math.max(10, Math.round(r.height * d)); }
+  waveBase.key = ""; drawAll();
+}
+addEventListener("resize", resizeCanvases);
+function buildBase(W, H) {
+  const key = `${cur && cur.name}|${W}|${H}|${env ? env.length : 0}`;
+  if (waveBase.key === key) return;
+  const mk = col => {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = col;
+    if (env) { const per = env.length / W;
+      for (let x = 0; x < W; x++) { let m = 0; for (let i = Math.floor(x * per), e = Math.max(Math.floor((x + 1) * per), Math.floor(x * per) + 1); i < e; i++) if (env[i] > m) m = env[i];
+        const h = Math.max(1.5, m * (H - 14)); g.fillRect(x, (H - h) / 2, 1, h); } }
+    return c;
+  };
+  waveBase.gray = mk("#3a4252"); waveBase.lit = mk("#22e6ff"); waveBase.key = key;
+}
+const hasDrop = () => form && typeof form.drop === "number" && form.drop >= 2;
+function drawAll() {
+  if (!form) return;
+  const t = audio.currentTime || 0;
+  $("now").innerHTML = `${mmss(t)} <small>/ ${mmss(duration, false)}</small>`;
+  const c = $("wave"), g = c.getContext("2d"), W = c.width, H = c.height, d = devicePixelRatio || 1;
+  g.clearRect(0, 0, W, H);
+  if (!duration) { g.fillStyle = "#8b8f98"; g.font = `${14 * d}px sans-serif`; g.fillText(loaded ? "Can't read this audio file" : "Loading…", 14 * d, H / 2); drawZoom(); return; }
+  const X = s => s / duration * W;
+  buildBase(W, H);
+  const pl = planFor(form);
+  if (!form.skip && form.drop !== null) { g.fillStyle = "rgba(34,230,255,0.07)"; g.fillRect(X(pl.start), 0, X(pl.start + pl.dur) - X(pl.start), H); }
+  g.drawImage(waveBase.gray, 0, 0);
+  const px = X(t); g.save(); g.beginPath(); g.rect(0, 0, px, H); g.clip(); g.drawImage(waveBase.lit, 0, 0); g.restore();
+  g.fillStyle = "#5b6270"; g.font = `${10 * d}px sans-serif`;
+  for (let s = 15; s < duration; s += 15) { g.fillRect(X(s), H - 6 * d, 1, 6 * d); g.fillText(mmss(s, false), X(s) + 3 * d, H - 3 * d); }
+  sugg.forEach((s, k) => { g.fillStyle = "rgba(255,43,214,0.35)"; g.fillRect(X(s.t) - 0.5 * d, 0, d, H); g.fillStyle = "#ff8fe6"; g.fillText(String(k + 1), X(s.t) + 3 * d, 12 * d); });
+  if (form.start) { g.fillStyle = "#ffd23f"; g.fillRect(X(pl.start) - d, 0, 2 * d, H); g.fillText("START", X(pl.start) + 4 * d, 26 * d); }
+  if (!form.skip && form.drop !== null) { g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(X(pl.start + pl.dur) - 0.5 * d, 0, d, H); }
+  if (hasDrop()) {
+    const x = X(form.drop); g.fillStyle = "#ff2bd6"; g.fillRect(x - 1.5 * d, 0, 3 * d, H);
+    g.font = `bold ${12 * d}px sans-serif`; g.fillText("DROP " + mmss(form.drop), Math.min(x + 6 * d, W - 110 * d), 14 * d);
+  }
+  g.fillStyle = "#fff"; g.fillRect(px - d, 0, 2 * d, H);
+  drawZoom();
+}
+const ZOOM_SPAN = 6;    // seconds shown in the zoom strip
+let zoomFreeze = null;  // keeps the zoom still while dragging in it
+function zoomCenter() {
+  if (zoomFreeze !== null) return zoomFreeze;
+  return (!audio.paused || !hasDrop()) ? (audio.currentTime || 0) : form.drop;
+}
+function drawZoom() {
+  const c = $("zoom"), g = c.getContext("2d"), W = c.width, H = c.height, d = devicePixelRatio || 1;
+  g.clearRect(0, 0, W, H);
+  if (!duration || !env) return;
+  const c0 = zoomCenter() - ZOOM_SPAN / 2, X = s => (s - c0) / ZOOM_SPAN * W, per = ZOOM_SPAN * ENV_RATE / W;
+  g.fillStyle = "#56607a";
+  for (let x = 0; x < W; x++) {
+    const i0 = Math.floor(c0 * ENV_RATE + x * per), i1 = Math.max(i0 + 1, Math.floor(c0 * ENV_RATE + (x + 1) * per));
+    let m = 0; for (let i = Math.max(0, i0); i < Math.min(env.length, i1); i++) if (env[i] > m) m = env[i];
+    const h = Math.max(1, m * (H - 8)); g.fillRect(x, (H - h) / 2, 1, h);
+  }
+  g.fillStyle = "#5b6270"; g.font = `${10 * d}px sans-serif`;
+  for (let s = Math.max(0, Math.ceil(c0)); s < c0 + ZOOM_SPAN; s++) { g.fillRect(X(s), 0, 1, 5 * d); g.fillText(mmss(s, false), X(s) + 2 * d, 12 * d); }
+  if (hasDrop()) { g.fillStyle = "#ff2bd6"; g.fillRect(X(form.drop) - 1.5 * d, 0, 3 * d, H); }
+  g.fillStyle = "#fff"; g.fillRect(X(audio.currentTime || 0) - d, 0, 2 * d, H);
+}
+// click/drag = seek; grab the pink line = move the drop
+function bindCanvas(c, span, toTime, isZoom) {
+  let mode = null;
+  const nearDrop = (t, e) => hasDrop() && Math.abs(t - form.drop) * (c.getBoundingClientRect().width / span()) < 8;
+  c.addEventListener("pointerdown", e => {
+    if (!duration) return;
+    if (isZoom) zoomFreeze = zoomCenter();
+    const t = toTime(e);
+    mode = nearDrop(t, e) ? "drop" : "seek";
+    c.setPointerCapture(e.pointerId);
+    if (mode === "seek") seek(t);
+  });
+  c.addEventListener("pointermove", e => {
+    if (!duration) return;
+    const t = toTime(e);
+    c.style.cursor = mode === "drop" || (!mode && nearDrop(t, e)) ? "ew-resize" : "crosshair";
+    if (!mode) return;
+    if (mode === "drop") setDrop(Math.max(2, Math.min(duration, t)), true); else seek(t);
+  });
+  const end = () => { mode = null; if (isZoom) { zoomFreeze = null; drawAll(); } };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+}
+bindCanvas($("wave"), () => duration, e => { const r = $("wave").getBoundingClientRect(); return (e.clientX - r.left) / r.width * duration; }, false);
+bindCanvas($("zoom"), () => ZOOM_SPAN, e => { const r = $("zoom").getBoundingClientRect(); return zoomCenter() - ZOOM_SPAN / 2 + (e.clientX - r.left) / r.width * ZOOM_SPAN; }, true);
+
+/* ====================== the song's settings ====================== */
+function stickyDefaults() { try { return JSON.parse(localStorage.getItem(STICKY) || "null"); } catch (_) { return null; } }
+function loadForm(name) {
+  const e = drops[name] || {};
+  const base = (!drops[name] && stickyDefaults()) || {};
+  const val = k => e[k] !== undefined ? e[k] : (base[k] !== undefined ? base[k] : DEF[k]);
+  form = { drop: typeof e.drop === "number" ? e.drop : null, skip: !!e.skip, name: e.name || defaultName(name),
+           start: typeof e.start === "number" && e.start > 0 ? e.start : null, length: typeof e.length === "number" ? e.length : MAX_VIDEO,
+           videos: val("videos"), rings: [...val("rings")], themes: [...val("themes")], flow: val("flow"),
+           material: val("material"), glow: val("glow"), effects: [...val("effects")], hook: val("hook"), hook_text: val("hook_text") || "",
+           counter: val("counter"), trail: val("trail"), impacts: val("impacts"), keep_sfx: val("keep_sfx"), priority: !!e.priority };
+  $("sticky").checked = !!stickyDefaults();
+  fillFormUI(); updateDropShow(); updatePlan();
+}
+function fillFormUI() {
+  $("sName").value = form.name; $("sVideos").value = String(form.videos);
+  $("sStart").value = form.start === null ? "" : form.start;
+  $("sLength").value = form.length; $("sLengthV").textContent = form.length + " s";
+  $("sFlow").value = form.flow; $("sMaterial").value = form.material; $("sGlow").value = form.glow;
+  $("sHook").value = form.hook; $("sHookText").value = form.hook_text; $("sHookText").hidden = form.hook !== "custom";
+  document.querySelectorAll("#sRings .chip").forEach(c => c.classList.toggle("on", form.rings.includes(+c.dataset.v)));
+  document.querySelectorAll("#sThemes .chip").forEach(c => c.classList.toggle("on", form.themes.includes(c.dataset.v)));
+  document.querySelectorAll("#sEffects .chip").forEach(c => c.classList.toggle("on", form.effects.includes(c.dataset.v)));
+  document.querySelectorAll("[data-b]").forEach(c => c.classList.toggle("on", !!form[c.dataset.b]));
+  $("skipSong").textContent = form.skip ? "Unskip song" : "Skip song";
+}
+function touched() { dirty = true; updatePlan(); drawAll(); if ($("sticky").checked) storeSticky(); }
+function storeSticky() {
+  const keep = {}; for (const k of ["videos","rings","themes","flow","material","glow","effects","hook","hook_text","counter","trail","impacts","keep_sfx"]) keep[k] = form[k];
+  localStorage.setItem(STICKY, JSON.stringify(keep));
+}
+$("sRings").innerHTML = RINGS.map(n => `<span class="chip" data-v="${n}">${n.toLocaleString("en-US")}</span>`).join("");
+$("sThemes").innerHTML = THEMES.map(([k, l, sw]) => `<span class="chip" data-v="${k}"><span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join("")}</span>${l}</span>`).join("");
+$("sEffects").innerHTML = EFFECTS.map(([k, l]) => `<span class="chip" data-v="${k}">${l}</span>`).join("");
+$("sMaterial").innerHTML = MATERIALS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+function toggleIn(arr, v, min = 1) { const i = arr.indexOf(v); if (i >= 0) { if (arr.length > min) arr.splice(i, 1); } else arr.push(v); }
+$("sRings").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; toggleIn(form.rings, +c.dataset.v); fillFormUI(); touched(); };
+$("sThemes").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; toggleIn(form.themes, c.dataset.v); fillFormUI(); touched(); };
+$("sEffects").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; toggleIn(form.effects, c.dataset.v, 0); fillFormUI(); touched(); };
+document.querySelectorAll("[data-b]").forEach(c => c.onclick = () => { form[c.dataset.b] = !form[c.dataset.b]; fillFormUI(); touched(); });
+$("themesDark").onclick = e => { e.preventDefault(); form.themes = [...DARK]; fillFormUI(); touched(); };
+$("themesAll").onclick = e => { e.preventDefault(); form.themes = THEMES.map(t => t[0]); fillFormUI(); touched(); };
+$("sName").oninput = () => { form.name = $("sName").value; touched(); };
+$("sVideos").onchange = () => { form.videos = +$("sVideos").value; touched(); };
+$("sStart").oninput = () => { const v = parseFloat($("sStart").value); form.start = isNaN(v) || v <= 0 ? null : v; touched(); };
+$("startHere").onclick = () => { form.start = r2(audio.currentTime || 0) || null; fillFormUI(); touched(); };
+$("sLength").oninput = () => { form.length = +$("sLength").value; $("sLengthV").textContent = form.length + " s"; touched(); };
+$("sFlow").onchange = () => { form.flow = $("sFlow").value; touched(); };
+$("sMaterial").onchange = () => { form.material = $("sMaterial").value; touched(); };
+$("sGlow").onchange = () => { form.glow = $("sGlow").value; touched(); };
+$("sHook").onchange = () => { form.hook = $("sHook").value; fillFormUI(); touched(); };
+$("sHookText").oninput = () => { form.hook_text = $("sHookText").value; touched(); };
+$("sticky").onchange = () => { if ($("sticky").checked) storeSticky(); else localStorage.removeItem(STICKY); };
+$("resetSettings").onclick = () => {
+  Object.assign(form, { videos: DEF.videos, rings: [...DEF.rings], themes: [...DEF.themes], flow: DEF.flow, material: DEF.material, glow: DEF.glow,
+                        effects: [...DEF.effects], hook: DEF.hook, hook_text: "", counter: DEF.counter, trail: DEF.trail, impacts: DEF.impacts,
+                        keep_sfx: DEF.keep_sfx, priority: false, start: null, length: MAX_VIDEO });
+  fillFormUI(); touched();
+};
+
+/* what the render script will do (same rules as timing() in loopify/loopq.py) */
+function planFor(f) {
+  const len = duration || 0; let start = 0, at = null;
+  const d = f && typeof f.drop === "number" ? f.drop : null;
+  if (f && f.start) { start = Math.min(f.start, Math.max(0, len - 3)); if (d !== null && d >= 2) { const rel = d - start; at = rel >= 2 && rel <= 30 ? rel : null; } }
+  else if (d !== null && d >= 2) { if (d <= 30) at = d; else { start = d - 28; at = 28; } }
+  let dur = Math.round(len - start); if (f && f.length) dur = Math.min(dur, f.length);
+  dur = Math.max(1, Math.min(dur, MAX_VIDEO));
+  return { start, at, dur, cut: len - start > dur + 0.5 };
+}
+function updatePlan() {
+  if (!form) return;
+  if (form.skip) { $("plan").innerHTML = '<span class="warn">Skipped: no videos will be made from this song.</span>'; return; }
+  if (!duration) { $("plan").textContent = ""; return; }
+  const p = planFor(form), d = form.drop;
+  let s;
+  if (d === null) s = "Play it, press D (or the pink button) when the drop hits, then Enter to save &amp; go to the next song.";
+  else if (p.at === null && d >= 2) s = '<span class="warn">The drop is more than 30 s after the start you set, so HypnoClip can\'t use it: clear the start or move it closer.</span> ';
+  else if (p.at === null) s = "No drop: the ball just plays along. ";
+  else if (p.start) s = `The song starts at ${mmss(p.start)}, so the ball breaks free ${p.at.toFixed(2)} s into the video. `;
+  else s = `The ball breaks free at ${mmss(p.at)}. `;
+  if (d !== null) s += `Video: ${p.dur} s` + (p.cut ? ` (the song is cut there${p.dur >= MAX_VIDEO ? " — 60 s is the Creator plan's max" : ""})` : "") +
+                     ` · ${form.videos} video${form.videos > 1 ? "s" : ""}, ${form.themes.length >= form.videos ? "each a different color" : "some colors repeat"}.`;
+  $("plan").innerHTML = s;
+}
+function updateDropShow() {
+  const d = form && form.drop;
+  $("dropShow").textContent = form && form.skip ? "skipped" : (d === null || d === undefined) ? "no drop set" : d < 2 ? "no drop" : "drop " + mmss(d);
+}
+
+/* ====================== drop actions ====================== */
+function setDrop(t, raw) {
+  if (!form) return;
+  if (t === 0) form.drop = 0;
+  else { let v = t; if (!raw) { v -= prefs.lag || 0; if (prefs.snap) v = snapTo(v, 0.15); } form.drop = r2(Math.max(0, v)); }
+  form.skip = false; fillFormUI(); updateDropShow(); touched();
+}
+$("mark").onclick = () => setDrop(audio.currentTime || 0);
+$("minus").onclick = () => { if (hasDrop()) setDrop(Math.max(2, form.drop - 0.05), true); };
+$("plus").onclick = () => { if (hasDrop()) setDrop(form.drop + 0.05, true); };
+$("nodrop").onclick = () => setDrop(0);
+$("hear").onclick = () => { if (hasDrop()) { seek(form.drop - prefs.pre); play(); } };
+$("skipSong").onclick = () => { form.skip = !form.skip; fillFormUI(); updateDropShow(); touched(); };
+$("prevSong").onclick = () => openSong(neighbour(-1));
+$("nextSong").onclick = () => openSong(neighbour(1));
+
+function entryFromForm(name) {
+  const e = {};
+  if (typeof form.drop === "number") e.drop = r2(form.drop);
+  if (form.skip) e.skip = true;
+  if (form.name.trim() && form.name.trim() !== defaultName(name)) e.name = form.name.trim();
+  if (form.start) e.start = r2(form.start);
+  if (form.length && form.length < MAX_VIDEO) e.length = form.length;
+  if (form.videos !== DEF.videos) e.videos = form.videos;
+  if (!sameSet(form.rings, DEF.rings)) e.rings = [...form.rings].sort((a, b) => a - b);
+  if (!sameSet(form.themes, DEF.themes)) e.themes = [...form.themes];
+  if (form.flow !== DEF.flow) e.flow = form.flow;
+  if (form.material !== DEF.material) e.material = form.material;
+  if (form.glow !== DEF.glow) e.glow = form.glow;
+  if (!sameSet(form.effects, DEF.effects)) e.effects = [...form.effects];
+  if (form.hook === "none") e.hook = "none";
+  if (form.hook === "custom" && form.hook_text.trim()) { e.hook = "custom"; e.hook_text = form.hook_text.trim(); }
+  for (const k of ["counter", "trail", "impacts", "keep_sfx"]) if (!!form[k] !== DEF[k]) e[k] = !!form[k];
+  if (form.priority) e.priority = true;
+  return e;
+}
+function saveAndNext() {
+  if (!cur || !form) return;
+  if (form.drop === null && !form.skip) { $("plan").innerHTML = '<span class="err">Mark the drop first (D), or press No drop / Skip song.</span>'; return; }
+  const name = cur.name, entry = entryFromForm(name);
+  const nx = neighbour(1);
+  drops[name] = entry; dirty = false;                      // shows right away; the save runs in the background
+  queueSave(name, entry, form.skip ? `Skip ${name}` : `Drop for ${name}: ${typeof entry.drop === "number" ? entry.drop.toFixed(2) + " s" : "none"}`);
+  updatePill(); renderTable();
+  const next = nx || computeView().find(s => s.name !== name && !isTagged(s.name));
+  if (prefs.autoNext && next) openSong(next, { force: true });
+  else { pause(); renderList(); status(next ? "Saved" : "Saved — that was the last one 🎉", "ok"); }
+}
+$("saveNext").onclick = saveAndNext;
+
+/* ====================== player options ====================== */
+function fillPrefs() {
+  $("pAutoplay").checked = prefs.autoplay; $("pStartAt").value = prefs.startAt; $("pAutoNext").checked = prefs.autoNext;
+  $("pSnap").checked = prefs.snap; $("pLag").value = prefs.lag; $("pPre").value = prefs.pre;
+}
+$("pAutoplay").onchange = () => { prefs.autoplay = $("pAutoplay").checked; savePrefs(); };
+$("pStartAt").onchange = () => { prefs.startAt = $("pStartAt").value; savePrefs(); };
+$("pAutoNext").onchange = () => { prefs.autoNext = $("pAutoNext").checked; savePrefs(); };
+$("pSnap").onchange = () => { prefs.snap = $("pSnap").checked; savePrefs(); };
+$("pLag").oninput = () => { prefs.lag = Math.max(0, Math.min(0.5, parseFloat($("pLag").value) || 0)); savePrefs(); };
+$("pPre").oninput = () => { prefs.pre = Math.max(1, Math.min(15, parseFloat($("pPre").value) || 4)); savePrefs(); };
+fillPrefs();
+
+/* ====================== keyboard ====================== */
+document.addEventListener("keydown", e => {
+  if ($("drops").hidden || $("ed").hidden) return;
+  const tag = e.target.tagName;
+  if ((tag === "INPUT" && !["checkbox", "range"].includes(e.target.type)) || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === " ") { e.preventDefault(); audio.paused ? play() : pause(); }
+  else if (k === "d" || k === "D") $("mark").click();
+  else if (k === "Enter") { e.preventDefault(); saveAndNext(); }
+  else if (k === "ArrowLeft") { e.preventDefault(); seek(audio.currentTime - (e.shiftKey ? 1 : 5)); }
+  else if (k === "ArrowRight") { e.preventDefault(); seek(audio.currentTime + (e.shiftKey ? 1 : 5)); }
+  else if (k === "[") $("minus").click();
+  else if (k === "]") $("plus").click();
+  else if (k === "h" || k === "H") $("hear").click();
+  else if (k === "n" || k === "N") $("nodrop").click();
+  else if (k === "z" || k === "Z") $("prevSong").click();
+  else if (k === "x" || k === "X") $("nextSong").click();
+  else if (k >= "1" && k <= "3") useSuggestion(+k - 1);
+  else return;
+  if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
+});
+addEventListener("beforeunload", e => { if (pending || dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 unlock();
 </script>
